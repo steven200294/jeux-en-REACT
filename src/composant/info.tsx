@@ -21,7 +21,8 @@ export default function Info() {
   }, [])
 
   return (
-    <div className="fixed top-4 left-4 z-50 bg-amber-100 border-4 border-amber-800 rounded-lg p-8">
+    <div className="fixed top-4 left-4 z-50 bg-amber-100 border-4 border-amber-800 rounded-lg p-8
+    ">
       <h3 className="font-bold text-amber-800">Joueur :</h3>
       <p className="text-amber-700">Prénom : {prenom}</p>
       <p className="text-amber-700">Âge : {age} ans</p>
