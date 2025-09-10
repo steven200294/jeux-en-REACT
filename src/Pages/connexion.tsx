@@ -11,6 +11,7 @@ export default function Connexion(): React.JSX.Element {
 
   const commencer = (): void => {
     // Vérification simple
+    
     if (prenom && age) {
       // Sauvegarder dans le navigateur
       localStorage.setItem('prenom', prenom)
