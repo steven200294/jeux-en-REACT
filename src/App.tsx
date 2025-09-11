@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Personnage from './composant/Personnage'
 import Nuage from './composant/nuage'
 import Piege from './composant/Piege'
@@ -6,57 +7,63 @@ import Vie from './composant/vie'
 import Info from './composant/info'
 
 export default function App() {
+  const navigate = useNavigate()
   const [Position , setPosition] = useState(0)
   const [vies, setVies] = useState(3)
   const [personnageX, setPersonnageX] = useState(0)
   const [personnageY, setPersonnageY] = useState(0)
-  const [jeuCommence, setJeuCommence] = useState(false)
-  const [peutPerdreVie, setPeutPerdreVie] = useState(true)
+  const [lastCollisionTime, setLastCollisionTime] = useState(0)
+  const [piegePositions, setPiegePositions] = useState<number[]>([])
 
-  // Commencer le jeu après 3 secondes
+  // Vérification des collisions
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setJeuCommence(true)
-      console.log("Le jeu commence ! Les collisions sont activées.")
-    }, 3000) // 3 secondes de délai
-
-    return () => clearTimeout(timer)
-  }, [])
-
-  // Collision simple (seulement quand le jeu a commencé)
-  useEffect(() => {
-    if (!jeuCommence) return
-
-    // Positions des pièges par rapport au défilement
-    const piegeX1 = 220 + Position
-    const piegeX2 = 540 + Position
-    const piegeX3 = 820 + Position
+    // Ne vérifier que si le personnage est au sol (ou très proche) et qu'on a des positions de pièges
+    if (personnageY > 10 || piegePositions.length === 0) return;
     
-    // Position du personnage sur l'écran (centre = 50%)
-    const personnageScreenX = window.innerWidth / 2 + personnageX
+    // Position du personnage au centre de l'écran
+    const personnageScreenX = window.innerWidth / 2 + personnageX;
     
-    // Vérifier collision si personnage au sol
-    if (personnageY <= 0) {
-      if (Math.abs(personnageScreenX - piegeX1) < 100 || 
-          Math.abs(personnageScreenX - piegeX2) < 100 || 
-          Math.abs(personnageScreenX - piegeX3) < 100) {
-        if (vies > 0 && peutPerdreVie) {
-          setVies(vies - 1)
-          setPeutPerdreVie(false)
-          console.log("Collision avec piège!")
-          
-          // Empêcher de perdre une autre vie pendant 2 secondes
-          setTimeout(() => {
-            setPeutPerdreVie(true)
-          }, 2000)
+    // Vérifier collision avec chaque piège
+    for (let i = 0; i < piegePositions.length; i++) {
+      const piegeX = piegePositions[i];
+      
+      // Ignorer les pièges hors écran ou trop loin
+      if (piegeX < -150 || piegeX > window.innerWidth + 150) continue;
+      
+      // Zone de collision du piège (plus petite et plus précise)
+      const piegeRect = {
+        x: piegeX + 10, // Décalage pour centrer la zone
+        width: 40, // Zone de collision réduite
+      };
+      
+      // Zone de collision du personnage (plus petite)
+      const personnageRect = {
+        x: personnageScreenX - 20, // Centre du personnage
+        width: 40,
+      };
+      
+      // Test de collision horizontale uniquement (plus simple et précis)
+      const distance = Math.abs((piegeRect.x + piegeRect.width/2) - (personnageRect.x + personnageRect.width/2));
+      
+      if (distance < 25) { // Distance de collision encore plus réduite
+        // Protection contre les collisions multiples (5 secondes pour beaucoup plus de sécurité)
+        const now = Date.now();
+        if (now - lastCollisionTime > 5000) {
+          setVies(prev => Math.max(prev - 1, 0));
+          setLastCollisionTime(now);
+          console.log(`Collision avec piège ${i + 1} - Distance: ${distance.toFixed(1)}`);
+          break;
         }
       }
     }
-  }, [personnageX, personnageY, Position, vies, jeuCommence])
+  }, [personnageX, personnageY, piegePositions, lastCollisionTime])
 
-
-
-  
+  // Vérifier si le jeu est terminé (plus de vies)
+  useEffect(() => {
+    if (vies === 0) {
+      navigate('/replay')
+    }
+  }, [vies, navigate])
 
   useEffect(() => {
       const animer = () => {
@@ -106,7 +113,7 @@ export default function App() {
 
 
         <Personnage onPositionChange={(x, y) => { setPersonnageX(x); setPersonnageY(y) }} />
-        <Piege />
+        <Piege onPositionUpdate={setPiegePositions} />
         <Nuage />
         <Vie vies={vies} />
         <Info />

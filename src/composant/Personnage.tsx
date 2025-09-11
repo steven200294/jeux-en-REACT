@@ -20,7 +20,7 @@ export default function Personnage({ onPositionChange }: PersonnageProps) {
     const bouger = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' || e.key === 'q') {
         setX(prev => {
-          const newX = prev - 10
+          const newX = prev - 150
           onPositionChange(newX, y)
           return newX
         })
